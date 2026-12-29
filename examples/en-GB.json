@@ -1,0 +1,4 @@
+{
+  "shop": {"buy": "Spend {coins} coins on {item}", "cancel": "Cancel"},
+  "welcome": "Hello, {{player}}!"
+}

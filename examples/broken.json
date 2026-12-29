@@ -1,4 +1,4 @@
 {
-  "shop": {"buy": "{coins}코인으로 구매"},
+  "shop": {"buy": "Spend {coins} coins"},
   "welcome": " "
 }
