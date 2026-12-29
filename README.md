@@ -1,5 +1,19 @@
 # LocaleProof
 
+[Download the offline checker](https://raw.githubusercontent.com/hikang123/localeproof/main/demo.html) · [Example catalogs](examples) · [Report a parsing issue](https://github.com/hikang123/localeproof/issues/new)
+
+Save the link as `demo.html` and open it in a modern browser. The sample starts with three issues. Click **Load fixed sample** to see how reordering variables can preserve a valid translation. Then drop in your own JSON using the file pickers. No server required.
+
+| Message | Finding | Suggested edit |
+| --- | --- | --- |
+| `/shop/buy` | Missing `{item}` | `{coins}코인으로 {item} 구매` |
+| `/shop/cancel` | Missing key | Add `취소` |
+| `/welcome` | Blank | Restore `{{player}}님, 환영합니다!` |
+
+The browser checks one pair at a time. Its JSON export omits filenames and input errors may include snippets. Use the Python CLI for batch checks. Run `node test_demo.cjs` to smoke-test the browser logic with Node 18+.
+
+If this caught a release bug, star the project to find it again or share a minimal, anonymized test case.
+
 **Catch broken JSON translations before your game or app ships.**
 
 A translator moves `{coins}` to the front of a Korean sentence. That's fine.

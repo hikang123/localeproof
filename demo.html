@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>LocaleProof · JSON translation checker</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:1180px;background:#f4f6f9;color:#152237;font:16px/1.5 system-ui,sans-serif}
+header,.row,label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{font-weight:750;color:#3543b8;border-bottom:1px solid #ccd4e2;padding-bottom:18px}
+small{color:#4c607c;font-weight:500}h1{font-size:clamp(28px,5vw,54px);letter-spacing:-.05em;line-height:1.1;margin:34px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin:28px 0 18px}
+section,article{background:white;padding:18px;border:1px solid #d2d9e6;border-radius:14px;min-width:0}
+textarea{width:100%;min-height:180px;border:0;border-top:1px solid #dae0ec;margin-top:12px;padding:14px 0;font:15px/1.7 monospace;color:#192b48;resize:vertical}
+button,input::file-selector-button{background:#e9edfb;color:#303f9d;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:bold}
+input[type=file]{max-width:200px}button:hover{background:#d6ddff}#save{background:#3543b8;color:white}
+article{margin:9px 0;overflow-wrap:anywhere}strong{color:#a03413;margin-right:14px}code{font-weight:bold}p{margin:6px 0;color:#455a75}
+</style>
+<header>◩ &nbsp; LocaleProof <small>Offline · Files stay on your device</small></header>
+<h1>Check your translations</h1>
+<p>Paste two JSON catalogs or open local files. Edit a message to check it instantly.</p>
+<div class="grid">
+<section><label><b>Source</b><input type="file" accept=".json"></label><textarea aria-label="Source JSON" spellcheck="false"></textarea></section>
+<section><label><b>Translation</b><input type="file" accept=".json"></label><textarea aria-label="Translation JSON" spellcheck="false"></textarea></section>
+</div>
+<div class="row"><label><input type="checkbox" id="strict">Flag extra keys</label>
+<button id="sample">Load broken sample</button><button id="fixed">Load fixed sample</button><button id="save">Save JSON report</button></div>
+<h2 role="status"></h2><div id="findings"></div>
+<p>Supports nested string catalogs and simple placeholders. ICU grammar and visual layout need separate review.</p>
+<script>
+"use strict";
+// Validate syntax first, then walk the original tokens so duplicate keys survive.
+function catalog(raw) {
+  const input = raw.replace(/^\uFEFF/, "");
+  JSON.parse(input);
+  const stream = input.match(/"(?:\\.|[^"\\])*"|[{}:,]|[^\s{}:,"]+/g);
+  const messages = new Map();
+  let i = 0;
+  function visit(path) {
+    const token = stream[i++];
+    if (token !== "{") {
+      if (!path || !token.startsWith('"')) throw Error("Expected object or message at " + (path || "root"));
+      messages.set(path, JSON.parse(token));
+      return;
+    }
+    const seen = new Set();
+    while (stream[i] !== "}") {
+      const key = JSON.parse(stream[i++]);
+      const next = path + "/" + key.replaceAll("~","~0").replaceAll("/","~1");
+      if (seen.has(key)) throw Error("Duplicate key at " + next);
+      seen.add(key);
+      i++; // colon
+      visit(next);
+      if (stream[i] === ",") i++;
+    }
+    i++;
+  }
+  visit("");
+  return messages;
+}
+function tokens(text) {
+  const named = [], ordered = [];
+  const pattern = /\{\{\s*[\p{L}\p{N}_.-]+\s*\}\}|\$?\{[\p{L}\p{N}_.-]+\}|%%|%(?:\d+\$)?[sdif]/gu;
+  for (const t of text.match(pattern) || []) {
+    if (t === "%%") continue;
+    (/^%.$/.test(t) ? ordered : named).push(t.replace(/\s/g,""));
+  }
+  return named.sort().concat(ordered).join(" ");
+}
+function check(source, target, strict) {
+  const rows = [];
+  for (const [key,text] of source) {
+    const value = target.get(key);
+    if (value === undefined) rows.push({key,kind:"missing",note:"Add translation"});
+    else if (text.trim() && !value.trim()) rows.push({key,kind:"blank",note:"Fill empty translation"});
+    else if (tokens(text) !== tokens(value)) rows.push({key,kind:"placeholder",
+      note:"Expected " + (tokens(text)||"(none)") + ", got " + (tokens(value)||"(none)")});
+  }
+  if (strict) for (const key of target.keys()) {
+    if (!source.has(key)) rows.push({key,kind:"extra",note:"Remove or add to source"});
+  }
+  return rows;
+}
+const $ = selector => document.querySelector(selector);
+const fields = [...document.querySelectorAll("textarea")];
+let rows = [];
+function render() {
+  const out = $("#findings");
+  out.replaceChildren();
+  let side = "Source";
+  try {
+    const source = catalog(fields[0].value);
+    side = "Translation";
+    rows = check(source, catalog(fields[1].value), $("#strict").checked);
+    $("h2").textContent = rows.length + " issue(s) · " + source.size + " source messages";
+  } catch (e) {
+    rows = [{kind:"input",key:side,note:e.message}];
+    $("h2").textContent = "Check your JSON";
+  }
+  for (const row of rows) {
+    const card = document.createElement("article");
+    for (const [tag,value] of [["strong",row.kind],["code",row.key],["p",row.note]]) {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      card.append(node);
+    }
+    out.append(card);
+  }
+}
+function sample(fixed) {
+  const data = [{
+  "shop": {
+    "buy": "Buy {item} for {coins} coins",
+    "cancel": "Cancel"
+  },
+  "welcome": "Welcome, {{player}}!"
+}, fixed ? {
+  "shop": {"buy": "{coins}코인으로 {item} 구매", "cancel": "취소"},
+  "welcome": "{{player}}님, 환영합니다!"
+} : {
+  "shop": {"buy": "{coins}코인으로 구매"},
+  "welcome": " "
+}];
+  fields.forEach((field,i) => field.value = JSON.stringify(data[i],null,2));
+  document.querySelectorAll("input[type=file]").forEach(f => f.value = "");
+  render();
+}
+document.querySelectorAll("input[type=file]").forEach((picker,i) => {
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    try {
+      const text = new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      if (picker.files[0] !== file) return;
+      fields[i].value = text;
+      render();
+    } catch { alert("Cannot open this file. Choose UTF-8 JSON."); }
+  };
+});
+document.oninput = render;
+$("#save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:"application/json"}));
+  a.download = "localeproof.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href),1000);
+};
+$("#sample").onclick = () => sample(false);
+$("#fixed").onclick = () => sample(true);
+sample(false);
+</script></html>
