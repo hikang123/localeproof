@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "localeproof"
+version = "0.1.0"
+description = "Offline localization QA for JSON translation catalogs"
+requires-python = ">=3.9"
+readme = "README.md"
+license = {file = "LICENSE"}
+
+[project.scripts]
+localeproof = "localeproof:main"
+
+[tool.setuptools]
+py-modules = ["localeproof"]
