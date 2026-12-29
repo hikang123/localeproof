@@ -1,14 +1,16 @@
 # LocaleProof
 
+[Contribute in English](CONTRIBUTING.md) · [Open an issue](https://github.com/hikang123/localeproof/issues/new) · [Browse pull requests](https://github.com/hikang123/localeproof/pulls)
+
 [Download the offline checker](https://raw.githubusercontent.com/hikang123/localeproof/main/demo.html) · [Example catalogs](examples) · [Report a parsing issue](https://github.com/hikang123/localeproof/issues/new)
 
 Save the link as `demo.html` and open it in a modern browser. The sample starts with three issues. Click **Load fixed sample** to see how reordering variables can preserve a valid translation. Then drop in your own JSON using the file pickers. No server required.
 
 | Message | Finding | Suggested edit |
 | --- | --- | --- |
-| `/shop/buy` | Missing `{item}` | `{coins}코인으로 {item} 구매` |
-| `/shop/cancel` | Missing key | Add `취소` |
-| `/welcome` | Blank | Restore `{{player}}님, 환영합니다!` |
+| `/shop/buy` | Missing `{item}` | `Spend {coins} coins on {item}` |
+| `/shop/cancel` | Missing key | Add `Cancel` |
+| `/welcome` | Blank | Restore `Hello, {{player}}!` |
 
 The browser checks one pair at a time. Its JSON export omits filenames and input errors may include snippets. Use the Python CLI for batch checks. Run `node test_demo.cjs` to smoke-test the browser logic with Node 18+.
 
@@ -16,7 +18,7 @@ If this caught a release bug, star the project to find it again or share a minim
 
 **Catch broken JSON translations before your game or app ships.**
 
-A translator moves `{coins}` to the front of a Korean sentence. That's fine.
+A translator moves `{coins}` before `{item}` in a British English variant. That's fine.
 They accidentally drop `{item}`. Now the player can't tell what they're buying.
 
 LocaleProof checks every message against a source catalog. Run it locally, fail
@@ -28,12 +30,12 @@ No account, network calls or runtime dependencies. Python 3.9+ · MIT.
 ```sh
 git clone https://github.com/hikang123/localeproof.git
 cd localeproof
-python3 localeproof.py examples/en.json examples/ko.json
+python3 localeproof.py examples/en.json examples/en-GB.json
 # 0 issues
 python3 localeproof.py examples/en.json examples/broken.json
 ```
 
-The second command intentionally exits with status 1.
+The second check intentionally exits with status 1.
 
 ```text
 examples/broken.json  placeholder  /shop/buy  Expected {coins} {item}, got {coins}
@@ -45,7 +47,7 @@ examples/broken.json  blank  /welcome  Fill empty translation
 ## Review a release
 
 ```sh
-python3 localeproof.py examples/en.json examples/ko.json examples/broken.json --format html > review.html
+python3 localeproof.py examples/en.json examples/en-GB.json examples/broken.json --format html > review.html
 ```
 
 Open `review.html` in a browser. Reports list file paths, keys, placeholder
@@ -56,7 +58,7 @@ To install the command in an active virtual environment, run `python -m pip inst
 from this directory. For a build with separate locale files, use:
 
 ```sh
-localeproof locales/en.json locales/ko.json locales/ja.json --strict --format json
+localeproof locales/en.json locales/en-GB.json locales/en-US.json --strict --format json
 ```
 
 | Exit | Meaning |

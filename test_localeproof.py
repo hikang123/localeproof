@@ -55,7 +55,7 @@ class Checks(unittest.TestCase):
                                *args], cwd=ROOT, capture_output=True, encoding="utf-8")
 
     def test_clean(self):
-        self.assertEqual(self.run_cli("examples/ko.json").returncode, 0)
+        self.assertEqual(self.run_cli("examples/en-GB.json").returncode, 0)
 
     def test_findings(self):
         p = self.run_cli("examples/broken.json", "--format", "json")

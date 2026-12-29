@@ -91,7 +91,7 @@ function render() {
     const source = catalog(fields[0].value);
     side = "Translation";
     rows = check(source, catalog(fields[1].value), $("#strict").checked);
-    $("h2").textContent = rows.length + " issue(s) · " + source.size + " source messages";
+    $("h2").textContent = rows.length + (rows.length === 1 ? " issue" : " issues") + " · " + source.size + (source.size === 1 ? " source message" : " source messages");
   } catch (e) {
     rows = [{kind:"input",key:side,note:e.message}];
     $("h2").textContent = "Check your JSON";
@@ -114,10 +114,10 @@ function sample(fixed) {
   },
   "welcome": "Welcome, {{player}}!"
 }, fixed ? {
-  "shop": {"buy": "{coins}코인으로 {item} 구매", "cancel": "취소"},
-  "welcome": "{{player}}님, 환영합니다!"
+  "shop": {"buy": "Spend {coins} coins on {item}", "cancel": "Cancel"},
+  "welcome": "Hello, {{player}}!"
 } : {
-  "shop": {"buy": "{coins}코인으로 구매"},
+  "shop": {"buy": "Spend {coins} coins"},
   "welcome": " "
 }];
   fields.forEach((field,i) => field.value = JSON.stringify(data[i],null,2));
